@@ -87,7 +87,12 @@ def init_gdn2_from_gdn(layer: GatedDeltaNet2, gdn_state: dict, layer_idx: int, m
     for c in range(key_dim):
         head = c // head_k_dim
         f_w[c].copy_(a_w[head])
-    layer.f_proj.weight.data.copy_(f_w)
+    # f_proj and g_proj may be a single Linear (after init_gdn2_from_gdn) or a
+    # small MLP (default FLA). Use getattr for compatibility.
+    if isinstance(layer.f_proj, nn.Linear):
+        layer.f_proj.weight.data.copy_(f_w)
+    else:
+        layer.f_proj[0].weight.data.copy_(f_w)
 
     layer.A_log.data.copy_(get("A_log"))
 
@@ -111,7 +116,10 @@ def init_gdn2_from_gdn(layer: GatedDeltaNet2, gdn_state: dict, layer_idx: int, m
     layer.w_proj.weight.data.copy_(w_proj_w)
 
     # Output gate and norm.
-    layer.g_proj.weight.data.copy_(get("in_proj_z.weight"))
+    if isinstance(layer.g_proj, nn.Linear):
+        layer.g_proj.weight.data.copy_(get("in_proj_z.weight"))
+    else:
+        layer.g_proj[0].weight.data.copy_(get("in_proj_z.weight"))
     layer.o_norm.weight.data.copy_(get("norm.weight"))
     layer.o_proj.weight.data.copy_(get("out_proj.weight"))
 

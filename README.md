@@ -128,13 +128,49 @@ Scores are reported as value-level accuracy (correct values / total values).
 | Gate-only SFT checkpoint-101 | 92.19 |
 | Full SFT checkpoint-51 | 98.25 |
 
+## Original-GDN Baseline
+
+To isolate the effect of the GDN2 swap from the effect of SFT, we trained the original GDN Qwen3.5 model with the same full-SFT recipe at 131,072 tokens. The original-GDN implementation was switched from the hand-ported PyTorch layer to FLA's `GatedDeltaNet` layer so that 131K evaluation fits in memory and runs in a reasonable time.
+
+- Script: `scripts/sft_gdn.py`
+- Checkpoints: `outputs/sft_full_gdn/checkpoint-{25,50,51}/`
+- Wrapper: `QwenOriginalModelWrapper` in `RULER/scripts/pred/model_wrappers.py`
+- Server types: `qwen_gdn_original` and `qwen_gdn_original_nocache` in `RULER/scripts/pred/call_api.py`
+- Model config: `qwen-gdn-original-full-51` in `RULER/scripts/config_models.sh`
+
+### `niah_multivalue` (1 key, 4 values) at 131072 — original GDN vs GDN2
+
+| Model | Score |
+|---|---|
+| Base GDN2 swap | 92.5 |
+| Gate-only SFT checkpoint-101 | 92.19 |
+| Full SFT checkpoint-51 | 98.25 |
+| Original GDN full SFT checkpoint-51 | **89.50** |
+
+The original-GDN full-SFT baseline scores lower than the GDN2 full-SFT checkpoint, suggesting the GDN2 swap contributes to the improved multi-value retrieval performance beyond SFT alone.
+
+### Additional original-GDN full-SFT results at 131072
+
+| Task | Score |
+|---|---|
+| niah_single_1 | 100.0 |
+| niah_single_2 | 92.0 |
+| niah_single_3 | 88.0 |
+| niah_multikey_1 | 91.0 |
+| niah_multikey_2 | 91.0 |
+| niah_multikey_3 | 62.5 (8 samples before timeout) |
+
+Note: `niah_multikey_3` and the remaining tasks were interrupted by Triton autotuner issues on this Blackwell GPU / FLA 0.5.2 combination; the reported score is from the partial 8-sample run.
+
 ## Artifacts
 
 ### Code
 - `src/qwen_gdn2/`: GDN2-swapped Qwen3.5 implementation
-- `scripts/sft.py`: training script
+- `src/qwen_gdn2_original/`: original-GDN Qwen3.5 implementation using FLA `GatedDeltaNet`
+- `scripts/sft.py`: GDN2 training script
+- `scripts/sft_gdn.py`: original GDN training script
 - `scripts/prepare_datasets.py`: data preprocessing
-- `RULER/scripts/pred/model_wrappers.py`: `QwenGDN2ModelWrapper`
+- `RULER/scripts/pred/model_wrappers.py`: `QwenGDN2ModelWrapper` and `QwenOriginalModelWrapper`
 - `RULER/scripts/config_models.sh`: model configs
 - `RULER/scripts/config_tasks.sh`: task list
 - `RULER/scripts/pred/call_api.py` and `RULER/scripts/eval/evaluate.py`: JSON-based evaluation helpers
@@ -143,8 +179,10 @@ Scores are reported as value-level accuracy (correct values / total values).
 - Base model: `models/Qwen3.5-0.8B/`
 - Gate-only SFT: `outputs/sft_gate_only/checkpoint-{25,26,50,75,100,101}/`
 - Full SFT: `outputs/sft_full/checkpoint-{25,50,51}/`
+- Original GDN full SFT: `outputs/sft_full_gdn/checkpoint-{25,50,51}/`
 
 ### Evaluation outputs
 - `RULER/scripts/benchmark_root/qwen-gdn2-base/synthetic/131072/`
 - `RULER/scripts/benchmark_root/qwen-gdn2-gate-101/synthetic/131072/`
 - `RULER/scripts/benchmark_root/qwen-gdn2-full-51/synthetic/131072/`
+- `RULER/scripts/benchmark_root/qwen-gdn-original-full-51/synthetic/131072/`
