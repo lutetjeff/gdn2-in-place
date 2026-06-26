@@ -1,0 +1,6 @@
+[submodule "RULER"]
+	path = RULER
+	url = git@github.com:lutetjeff/RULER.git
+[submodule "GatedDeltaNet-2"]
+	path = GatedDeltaNet-2
+	url = git@github.com:lutetjeff/GatedDeltaNet-2.git

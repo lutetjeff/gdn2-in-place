@@ -1,0 +1,21 @@
+# Python environments
+.venv/
+
+# Large generated artifacts
+data/
+models/
+outputs/
+transformers/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
